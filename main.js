@@ -68,93 +68,143 @@ const NO_PROJECT_TEMPLATE = `
 </div>
 `;
 
+
+const ROLE_ID_TO_STRING = new Map([
+  ["developer", "Developer"],
+  ["community-organizer", "Community Organizer"],
+  ["moderator", "Moderator"],
+  ["reviewer", "Reviewer"],
+  ["core-member", "Core Member"],
+  ["privateer-potato", "Privateer (Potato)"],
+  ["privateer", "Privateer"],
+  ["merchant", "Merchant"],
+  ["maintainer", "Maintainer"],
+  ["oathkeeper", "Oathkeeper"],
+  ["code-patrol", "Code Patrol"],
+  ["art-patrol", "Art Patrol"],
+  ["writing-patrol", "Writing Patrol"],
+  ["theme-patrol", "Theme Patrol"],
+  ["balance-patrol", "Balance Patrol"],
+  ["mission-patrol", "Mission Patrol"],
+  ["discord-admin", "Discord Admin"],
+  ["github-admin", "GitHub Admin"],
+  ["wiki-admin", "Wiki Admin"],
+  ["android-lead", "Android Lead"],
+  ["former-member", "Former Member"],
+  ["original-developer", "Original Developer"]
+]);
+
+
+
 const ROLE_INFO = {
 	"Developer": {
 		class: "discord-role developer",
+		id: "developer",
 		tooltip: "This person has the Developer role on Discord and write access to the GitHub repository."
 	},
 	"Community Organizer": {
 		class: "discord-role community-organizer",
+		id: "community-organizer",
 		tooltip: "This person is responsible for organizing and maintaining the community."
 	},
 	"Moderator": {
 		class: "discord-role moderator",
+		id: "moderator",
 		tooltip: "This person is responsible for moderating the community."
 	},
 	"Reviewer": {
 		class: "discord-role reviewer",
+		id: "reviewer",
 		tooltip: "This person is designated as a reviewer on Discord."
 	},
 	"Core Member": {
 		class: "discord-role core-member",
+		id: "core-member",
 		tooltip: "This Discord member has been allowed into #the-inner-circle."
 	},
 	"Privateer (Potato)": {
 		class: "discord-role privateer-potato",
+		id: "privateer-potato",
 		tooltip: "This Discord member is, or once was, *way* too active."
 	},
 	"Privateer": {
 		class: "discord-role privateer",
+		id: "privateer",
 		tooltip: "This Discord member is familiar with the workings of the server."
 	},
 	"Merchant": {
 		class: "discord-role merchant",
+		id: "merchant",
 		tooltip: "This person is on the Discord server."
 	},
 	"Maintainer": {
 		class: "github-role maintainer",
+		id: "maintainer",
 		tooltip: "This dev has maintenance access to the GitHub repository."
 	},
 	"Oathkeeper": {
 		class: "github-role oathkeeper",
+		id: "oathkeeper",
 		tooltip: "This person is a GitHub moderator."
 	},
 	"Code Patrol": {
 		class: "github-role code-patrol",
+		id: "code-patrol",
 		tooltip: "This person does code review."
 	},
 	"Art Patrol": {
 		class: "github-role art-patrol",
+		id: "art-patrol",
 		tooltip: "This person does art review."
 	},
 	"Writing Patrol": {
 		class: "github-role writing-patrol",
+		id: "writing-patrol",
 		tooltip: "This person does writing review."
 	},
 	"Theme Patrol": {
 		class: "github-role theme-patrol",
+		id: "theme-patrol",
 		tooltip: "This person does theme review."
 	},
 	"Balance Patrol": {
 		class: "github-role balance-patrol",
+		id: "balance-patrol",
 		tooltip: "This person does balance review."
 	},
 	"Mission Patrol": {
 		class: "github-role mission-patrol",
+		id: "mission-patrol",
 		tooltip: "This person does mission structure review."
 	},
 	"Discord Admin": {
 		class: "admin-role",
+		id: "discord-admin",
 		tooltip: "This person has full admin access to the Discord server."
 	},
 	"GitHub Admin": {
 		class: "admin-role",
+		id: "github-admin",
 		tooltip: "This person has full admin access to the GitHub organization."
 	},
 	"Wiki Admin": {
 		class: "admin-role",
+		id: "wiki-admin",
 		tooltip: "This person is in charge of the Fandom bureaucracy."
 	},
 	"Android Lead": {
 		class: "other-role",
+		id: "android-lead",
 		tooltip: "This person currently maintains the Android port of Endless Sky."
 	},
 	"Former Member": {
 		class: "other-role",
+		id: "former-member",
 		tooltip: "This person no longer has any roles in the community."
 	},
 	"Original Developer": {
 		class: "other-role",
+		id: "original-developer",
 		tooltip: "This person is to blame for the game existing."
 	}
 };
@@ -281,6 +331,8 @@ document.getElementById("search-field").addEventListener("keyup", ({ key }) => {
 	if (key === "Enter")
 		loadDirectoryCards();
 });
+
+document.getElementById("search-button").addEventListener("click", loadDirectoryCards);
 
 document.getElementById("search-option-toggle").addEventListener("click", toggleSearchOptions);
 
@@ -443,32 +495,6 @@ function makeDirectoryCard(obj, id) {
 }
 
 
-const ROLE_ID_TO_STRING = new Map([
-  ["developer", "Developer"],
-  ["community-organizer", "Community Organizer"],
-  ["moderator", "Moderator"],
-  ["reviewer", "Reviewer"],
-  ["core-member", "Core Member"],
-  ["privateer-potato", "Privateer (Potato)"],
-  ["privateer", "Privateer"],
-  ["merchant", "Merchant"],
-  ["maintainer", "Maintainer"],
-  ["oathkeeper", "Oathkeeper"],
-  ["code-patrol", "Code Patrol"],
-  ["art-patrol", "Art Patrol"],
-  ["writing-patrol", "Writing Patrol"],
-  ["theme-patrol", "Theme Patrol"],
-  ["balance-patrol", "Balance Patrol"],
-  ["mission-patrol", "Mission Patrol"],
-  ["discord-admin", "Discord Admin"],
-  ["github-admin", "GitHub Admin"],
-  ["wiki-admin", "Wiki Admin"],
-  ["android-lead", "Android Lead"],
-  ["former-member", "Former Member"],
-  ["original-developer", "Original Developer"]
-]);
-
-
 function generateCountry(id) {
 	if (id.toUpperCase() === "XX") {
 		return "🏴‍☠️ Nowhere";
@@ -530,11 +556,15 @@ function generateRoles(roles) {
 // MARK: Search
 // Helper function
 function hasRole(entry, role) {
-	if (ROLE_ID_TO_STRING.has(role)) {
-		return entry.roles.includes(ROLE_ID_TO_STRING.get(role));
-	} else {
+	const match = Object.entries(ROLE_INFO).find(
+		([, details]) => details.id === role
+	);
+
+	if (!match) {
 		return -1;
 	}
+
+	return entry.roles.includes(match[0]);
 }
 
 // Main search function
